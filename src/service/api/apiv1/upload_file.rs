@@ -76,11 +76,11 @@ pub async fn upload_file(
         // }
         let mut file = File::create(save_path)
             .await
-            .map_err(|e| PsrError::NotFound("".to_string()))?;
+            .map_err(|e| PsrError::NotFound(e.to_string()))?;
 
         file.write_all(&data)
             .await
-            .map_err(|e| PsrError::NotFound("".to_string()))?;
+            .map_err(|e| PsrError::NotFound(e.to_string()))?;
     }
 
     println!("----- {:#?}", m);

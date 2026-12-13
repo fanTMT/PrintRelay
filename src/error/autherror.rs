@@ -70,13 +70,34 @@ impl IntoResponse for AuthError {
 
         let mut response = (status, body).into_response();
 
-        if let Some(challenge) = challenge {
-            if let Ok(header_value) = HeaderValue::from_str(challenge) {
-                response
-                    .headers_mut()
-                    .insert(WWW_AUTHENTICATE, header_value);
-            }
+        // if let Some(challenge) = challenge {
+        //     if let Ok(header_value) = HeaderValue::from_str(challenge) {
+        //         response
+        //             .headers_mut()
+        //             .insert(WWW_AUTHENTICATE, header_value);
+        //     }
+        // }
+        //
+        //
+        if let Some(str) = challenge
+            && let Ok(header_value) = HeaderValue::from_str(str)
+        {
+            response
+                .headers_mut()
+                .insert(WWW_AUTHENTICATE, header_value);
         }
+        // match challenge {
+        //     Some(v) => {
+        //         if let Ok(header_value) = HeaderValue::from_str(v) {
+        //             response
+        //                 .headers_mut()
+        //                 .insert(WWW_AUTHENTICATE, header_value);
+        //         }
+        //     }
+        //     None => {
+        //         println!("no value");
+        //     }
+        // }
 
         response
     }
