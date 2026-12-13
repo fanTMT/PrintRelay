@@ -1,7 +1,5 @@
-import 'dart:io';
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:pdfx/pdfx.dart';
 import 'package:ui_flutter/data/api_service.dart';
@@ -55,7 +53,8 @@ class HomeViewController extends GetxController {
   }
 
   void showUploadUnavailable() {
-    _api.uploadFile(File(selectedFile.string));
+    debugPrint("文件：----${selectedFile.value!.name}");
+    _api.uploadFile(fileBytes.value, selectedFile.value);
     // Get.snackbar(
     //   '上传暂不可用',
     //   '服务端尚未提供文件上传接口。',

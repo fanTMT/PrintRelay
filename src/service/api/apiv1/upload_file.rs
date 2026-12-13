@@ -44,29 +44,27 @@ pub async fn upload_file(
         };
         // 验证文件名
         if !is_valid_filename(&name) {
-            return Err(PsrError::NotFound("错误文件名".to_string()));
+            return Err(PsrError::HttpError("错误文件名".to_string()));
         }
         // 验证文件类型
         if !is_allowed_file_type(&name) {
-            return Err(PsrError::NotFound("错误文件名".to_string()));
+            return Err(PsrError::HttpError("错误文件类型".to_string()));
         }
-        // // 限制文件大小 (10MB)
-        // let max_size = state.config.read().unwrap().app.upload_max * 1024 * 1024;
-        // if f.size_hint().0 > max_size {
-        //     return Err(PsrError::NotFound("错误文件名".to_string()));
-        // }
         let max_size = state.config.read().unwrap().app.upload_max * 1024 * 1024;
         let data = field
             .bytes()
             .await
-            .map_err(|e| PsrError::NotFound(format!("读取文件数据失败: {}", e)))?;
+            .map_err(|e| PsrError::HttpError(format!("读取文件数据失败: {}", e)))?;
         // 检查实际文件大小
         if data.len() > max_size {
-            return Err(PsrError::NotFound("".to_string()));
+            return Err(PsrError::HttpError("".to_string()));
         }
 
         // 生成安全的文件名
-        let file_extension = &name.split('.').next_back().unwrap_or("bin");
+        let file_extension = &name
+            .split('.')
+            .next_back()
+            .unwrap_or("--------file_extension");
         let safe_filename = format!("{}.{}", Uuid::new_v4(), file_extension); // 文件名
         let save_path = format!("{}/{}", upload_path, safe_filename); // 带文件名的路径
         // // 限制文件大小 (10MB)
@@ -74,28 +72,36 @@ pub async fn upload_file(
         // if f.size_hint().0 > max_size {
         //     return Err(PsrError::NotFound("错误文件名".to_string()));
         // }
-        let mut file = File::create(save_path)
+        let mut file = File::create(save_path.clone())
             .await
-            .map_err(|e| PsrError::NotFound(e.to_string()))?;
+            .map_err(|e| PsrError::HttpError(e.to_string()))?;
 
         file.write_all(&data)
             .await
-            .map_err(|e| PsrError::NotFound(e.to_string()))?;
-    }
+            .map_err(|e| PsrError::HttpError(e.to_string()))?;
 
-    println!("----- {:#?}", m);
-    let value = json!({
-        "code": 200,
-        "success": true,
-        "payload": {
-            "features": [
-                "serde",
-                "json"
-            ],
-            "homepage": null
-        }
-    });
-    Ok(Json(value))
+        let time = time::OffsetDateTime::now_local().unwrap();
+        sqlx::query!(
+            "INSERT INTO print_jobs (job_name,printer_name,file_path,created_at,updated_at) VALUES ($1,$2,$3, $4, $5)",
+            safe_filename,
+            "",
+            save_path,
+            time,
+            time
+        )
+        .execute(state.db_pool.as_ref())
+        .await?;
+
+        let value = json!({
+            "code": 200,
+            "payload": {
+                "filepath": save_path,
+            }
+        });
+        return Ok(Json(value));
+    }
+    // println!("----- {:#?}", m);
+    Err(PsrError::HttpError("".to_string()))
 }
 
 // 检查文件名是否安全

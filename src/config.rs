@@ -10,10 +10,10 @@ static NAME: &str = "printerAxum";
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)] // 自动生成版本/帮助信息
 pub struct Args {
-    /// 端口（可选）
+    /// 端口
     #[arg(short = 'p', long = "port", default_value_t = 3000)]
     port: u32,
-    /// 公网IP（可选）
+    /// 公网IP
     #[arg(short = 'i', long = "ip")]
     ip: Option<String>,
 }

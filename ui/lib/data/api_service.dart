@@ -41,8 +41,15 @@ class ApiService {
         .toList();
   }
 
-  Future uploadFile(File f) async {
-    final res = await _dio.post<dynamic>('/upload', data: f);
+  /// 上传文件
+  Future<List<PrinterInfo>> uploadFile(bytes, file) async {
+    final formData = FormData.fromMap({
+      'file': MultipartFile.fromBytes(
+        bytes,
+        filename: file.name, // 用 name，不是 path
+      ),
+    });
+    final res = await _dio.post<dynamic>('/upload', data: formData);
     return (res.data ?? const [])
         .whereType<Map>()
         .map((item) => PrinterInfo.fromJson(Map<String, dynamic>.from(item)))
